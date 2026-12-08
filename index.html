@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ocean Insurance | Auto quote</title>
+<script>
+  // Optional: add ?theme=light or ?theme=dark to the URL to lock the look for recording.
+  (function () {
+    var t = new URLSearchParams(location.search).get("theme");
+    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  })();
+</script>
+<style>
+  :root {
+    --surface: #F3F7F8;
+    --panel: #FFFFFF;
+    --ink: #16293A;
+    --muted: #5B6B78;
+    --rule: #D5DEE3;
+    --bar: #0E3A5B;
+    --bar-ink: #FFFFFF;
+    --action: #0E3A5B;
+    --action-ink: #FFFFFF;
+    --glass: #DAF0E9;
+    --glass-edge: #2F8F79;
+    --bundle: #EAF2F7;
+    --font: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --surface: #0F1C26; --panel: #15252F; --ink: #E4ECF0; --muted: #98A9B4; --rule: #2A3C48;
+      --bar: #0A2A40; --bar-ink: #E4ECF0; --action: #8CC3E6; --action-ink: #0B1A24;
+      --glass: #1C3D37; --glass-edge: #5CC2A8; --bundle: #1A2E3A;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --surface: #0F1C26; --panel: #15252F; --ink: #E4ECF0; --muted: #98A9B4; --rule: #2A3C48;
+    --bar: #0A2A40; --bar-ink: #E4ECF0; --action: #8CC3E6; --action-ink: #0B1A24;
+    --glass: #1C3D37; --glass-edge: #5CC2A8; --bundle: #1A2E3A;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--surface); color: var(--ink); font: 15px/1.45 var(--font); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+         padding: 10px 20px; background: var(--bar); color: var(--bar-ink); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; }
+  .brand svg { width: 26px; height: 16px; }
+  .who { font-size: 13px; opacity: .85; }
+
+  .app { max-width: 980px; margin: 0 auto; padding: 18px 20px 28px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 12px; }
+
+  .acct { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 20px;
+          margin: 0 0 16px; padding: 14px 16px; background: var(--panel);
+          border: 1px solid var(--rule); border-radius: 8px; }
+  .acct dt { font-size: 12px; color: var(--muted); }
+  .acct dd { margin: 2px 0 0; font-weight: 500; font-size: 14px; }
+
+  .quote { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .bundle { margin: 0; padding: 9px 16px; background: var(--bundle); border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .bundle strong { font-weight: 600; }
+  .wrap { overflow-x: auto; }
+
+  table { width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 0; }
+  th, td { padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+  tbody th { text-align: left; font-weight: 500; font-size: 14px; color: var(--muted); width: 26%; }
+  td { text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+  td.no { color: var(--muted); }
+  thead th { padding: 16px 14px 14px; vertical-align: top; font-weight: 400; }
+
+  [data-tier] { cursor: pointer; transition: background-color .15s ease; }
+  .locked [data-tier] { cursor: default; }
+
+  .pick { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: inherit; }
+  .pick input { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 0 0 6px;
+                border: 2px solid var(--muted); border-radius: 50%; display: grid; place-content: center; cursor: inherit; }
+  .pick input::before { content: ""; width: 8px; height: 8px; border-radius: 50%;
+                        background: var(--glass-edge); transform: scale(0); transition: transform .12s ease; }
+  .pick input:checked { border-color: var(--glass-edge); }
+  .pick input:checked::before { transform: scale(1); }
+  .pick input:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
+  .tname { font-weight: 600; font-size: 15px; }
+  .price { font-variant-numeric: tabular-nums; }
+  .price strong { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+  .price span { font-size: 13px; color: var(--muted); margin-left: 2px; }
+  .delta { font-size: 12px; color: var(--muted); min-height: 1.3em; }
+
+  /* The selected tier becomes one continuous sea-glass band, header to last row. */
+  .sel { background: var(--glass);
+         box-shadow: inset 2px 0 0 var(--glass-edge), inset -2px 0 0 var(--glass-edge); }
+  thead .sel { box-shadow: inset 2px 0 0 var(--glass-edge), inset -2px 0 0 var(--glass-edge), inset 0 3px 0 var(--glass-edge); }
+  tbody tr:last-child .sel { box-shadow: inset 2px 0 0 var(--glass-edge), inset -2px 0 0 var(--glass-edge), inset 0 -2px 0 var(--glass-edge); }
+
+  .bindbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; flex-wrap: wrap; }
+  .disclosure { margin: 0; font-size: 13px; color: var(--muted); max-width: 46ch; }
+  button { font: 600 15px var(--font); border-radius: 6px; cursor: pointer; }
+  #bind { min-width: 210px; padding: 11px 18px; border: 0; background: var(--action); color: var(--action-ink); }
+  #bind:disabled { background: var(--rule); color: var(--muted); cursor: not-allowed; }
+  #bind.busy:disabled { background: var(--action); color: var(--action-ink); opacity: .75; cursor: progress; }
+  button:focus-visible { outline: 2px solid var(--glass-edge); outline-offset: 3px; }
+
+  .bound { margin-top: 16px; padding: 16px 18px; background: var(--panel);
+           border: 1px solid var(--glass-edge); border-left-width: 4px; border-radius: 8px; }
+  .bound:not([hidden]) { animation: rise .25s ease-out; }
+  .bound h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 18px; font-weight: 600; }
+  .bound h2 svg { width: 20px; height: 20px; color: var(--glass-edge); flex: none; }
+  .bound .sub { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+  .bound dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 20px; margin: 0 0 16px; }
+  .bound dt { font-size: 12px; color: var(--muted); }
+  .bound dd { margin: 2px 0 0; font-weight: 600; }
+  .bound dd small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+  #reset { padding: 8px 14px; background: transparent; color: var(--ink); border: 1px solid var(--rule); font-weight: 500; font-size: 14px; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .bound:not([hidden]) { animation: none; }
+    [data-tier], .pick input::before { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 26 16" aria-hidden="true"><path d="M1 10c3-4 6-4 8 0s5 4 8 0 6-4 8 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Ocean Insurance
+    </div>
+    <div class="who">Agent: Alex</div>
+  </header>
+
+  <main class="app">
+    <h1>New auto policy quote</h1>
+
+    <dl class="acct">
+      <div><dt>Customer</dt><dd>Robert Thompson</dd></div>
+      <div><dt>Homeowners policy</dt><dd>OI-6238-4415</dd></div>
+      <div><dt>Vehicle</dt><dd>2025 compact SUV</dd></div>
+      <div><dt>Mileage and storage</dt><dd>12,000 miles, garaged</dd></div>
+      <div><dt>Driving record</dt><dd>1 minor violation, over 24 months ago</dd></div>
+      <div><dt>Tier eligibility</dt><dd>All tiers</dd></div>
+    </dl>
+
+    <section class="quote" aria-labelledby="bundle-note">
+      <p class="bundle" id="bundle-note"><strong>Homeowners bundle applied.</strong> Prices below include 10% off every tier.</p>
+      <div class="wrap">
+        <table id="tiers">
+          <caption class="sr">Auto coverage tiers with homeowners bundle pricing</caption>
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr">Coverage</span></th>
+              <th scope="col" data-tier="basic">
+                <label class="pick">
+                  <input type="radio" name="tier" value="basic">
+                  <span class="tname">Basic</span>
+                  <span class="price"><strong>$97</strong><span>/mo</span></span>
+                  <span class="delta">$31 less than Standard</span>
+                </label>
+              </th>
+              <th scope="col" data-tier="standard">
+                <label class="pick">
+                  <input type="radio" name="tier" value="standard">
+                  <span class="tname">Standard</span>
+                  <span class="price"><strong>$128</strong><span>/mo</span></span>
+                  <span class="delta"></span>
+                </label>
+              </th>
+              <th scope="col" data-tier="premium">
+                <label class="pick">
+                  <input type="radio" name="tier" value="premium">
+                  <span class="tname">Premium</span>
+                  <span class="price"><strong>$154</strong><span>/mo</span></span>
+                  <span class="delta">$26 more than Standard</span>
+                </label>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Liability limits</th>
+              <td data-tier="basic">50/100/50</td><td data-tier="standard">100/300/100</td><td data-tier="premium">250/500/100</td></tr>
+            <tr><th scope="row">Collision deductible</th>
+              <td data-tier="basic" class="no">Not included</td><td data-tier="standard">$1,000</td><td data-tier="premium">$500</td></tr>
+            <tr><th scope="row">Comprehensive deductible</th>
+              <td data-tier="basic">$1,000</td><td data-tier="standard">$1,000</td><td data-tier="premium">$500</td></tr>
+            <tr><th scope="row">Roadside assistance</th>
+              <td data-tier="basic" class="no">Not included</td><td data-tier="standard">Included</td><td data-tier="premium">Included</td></tr>
+            <tr><th scope="row">Rental car coverage</th>
+              <td data-tier="basic" class="no">Not included</td><td data-tier="standard" class="no">Not included</td><td data-tier="premium">Included</td></tr>
+            <tr><th scope="row">Accident forgiveness</th>
+              <td data-tier="basic" class="no">Not included</td><td data-tier="standard" class="no">Not included</td><td data-tier="premium">Included</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="bindbar" id="bindbar">
+      <p class="disclosure">Estimate based on the information given. Final price may change after the driving record is verified.</p>
+      <button id="bind" type="button" disabled>Select a tier to bind</button>
+    </div>
+
+    <section class="bound" id="bound" hidden tabindex="-1" aria-live="polite">
+      <h2>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10.5l2.6 2.6L14 7.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="bound-title">Policy bound</span>
+      </h2>
+      <p class="sub">Robert Thompson, 2025 compact SUV, bundled with homeowners policy OI-6238-4415</p>
+      <dl>
+        <div><dt>Monthly premium</dt><dd><span id="bound-price"></span><small>With homeowners bundle</small></dd></div>
+        <div><dt>Coverage starts</dt><dd>Today at 12:00 PM<small id="bound-date"></small></dd></div>
+        <div><dt>Policy documents and ID cards</dt><dd>Emailed within the hour<small>robert.thompson.co@example.com</small></dd></div>
+      </dl>
+      <button id="reset" type="button">Start new quote</button>
+    </section>
+  </main>
+
+<script>
+  const TIERS = {
+    basic:    { name: "Basic",    price: 97 },
+    standard: { name: "Standard", price: 128 },
+    premium:  { name: "Premium",  price: 154 }
+  };
+  const table = document.getElementById("tiers");
+  const radios = [...document.querySelectorAll('input[name="tier"]')];
+  const bind = document.getElementById("bind");
+  const bindbar = document.getElementById("bindbar");
+  const bound = document.getElementById("bound");
+  let selected = null;
+  let locked = false;
+
+  function select(tier) {
+    if (locked) return;
+    selected = tier;
+    radios.forEach(r => { r.checked = r.value === tier; });
+    table.querySelectorAll("[data-tier]").forEach(el => el.classList.toggle("sel", el.dataset.tier === tier));
+    bind.disabled = false;
+    bind.textContent = "Bind " + TIERS[tier].name + " policy";
+  }
+
+  radios.forEach(r => r.addEventListener("change", () => select(r.value)));
+  table.querySelectorAll("td[data-tier]").forEach(td => td.addEventListener("click", () => select(td.dataset.tier)));
+
+  bind.addEventListener("click", () => {
+    if (!selected) return;
+    locked = true;
+    table.classList.add("locked");
+    radios.forEach(r => { r.disabled = true; });
+    bind.disabled = true;
+    bind.classList.add("busy");
+    bind.textContent = "Binding policy\u2026";
+    setTimeout(showBound, 900);
+  });
+
+  function showBound() {
+    const t = TIERS[selected];
+    document.getElementById("bound-title").textContent = t.name + " policy bound";
+    document.getElementById("bound-price").textContent = "$" + t.price + "/mo";
+    document.getElementById("bound-date").textContent =
+      new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    bindbar.hidden = true;
+    bound.hidden = false;
+    bound.focus({ preventScroll: true });
+  }
+
+  document.getElementById("reset").addEventListener("click", () => {
+    locked = false;
+    selected = null;
+    table.classList.remove("locked");
+    table.querySelectorAll(".sel").forEach(el => el.classList.remove("sel"));
+    radios.forEach(r => { r.checked = false; r.disabled = false; });
+    bind.classList.remove("busy");
+    bind.disabled = true;
+    bind.textContent = "Select a tier to bind";
+    bound.hidden = true;
+    bindbar.hidden = false;
+  });
+</script>
+</body>
+</html>
